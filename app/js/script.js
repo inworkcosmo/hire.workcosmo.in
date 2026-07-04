@@ -909,7 +909,7 @@ async function checkAndHandleSSO() {
     if (ssoToken) {
         try {
             console.log("SSO token found in URL, exchanging for custom token...");
-            
+
             if (tenant) {
                 sessionStorage.setItem('tenant_client_id', tenant);
                 const authClientIdInput = document.getElementById('auth-client-id');
@@ -920,7 +920,7 @@ async function checkAndHandleSSO() {
             if (loaderText) {
                 loaderText.innerText = "Signing in with Space Single Sign-On...";
             }
-            
+
             const errorP = document.getElementById('auth-error');
             if (errorP) {
                 errorP.innerText = "Signing in with Space Single Sign-On...";
@@ -931,7 +931,7 @@ async function checkAndHandleSSO() {
             const customToken = await performSSOLogin(ssoToken);
             console.log("SSO token exchanged successfully, signing in...");
             await signInWithCustomToken(auth, customToken);
-            
+
             // Clear ssoToken from URL to keep it clean
             params.delete("ssoToken");
             const newSearch = params.toString();
@@ -1190,7 +1190,7 @@ onAuthStateChanged(auth, async (user) => {
         currentUser = null;
         currentUserProfile = null;
         stopIdleTimer();
-        
+
         const params = new URLSearchParams(window.location.search);
         const hasSsoToken = params.has("ssoToken");
 
@@ -1198,12 +1198,12 @@ onAuthStateChanged(auth, async (user) => {
             const host = window.location.hostname.toLowerCase();
             const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
             const cid = resolveTenantClientId({ includeSession: true, includeInput: false });
-            
+
             let spaceUrl = cid ? `https://space.workcosmo.in?companyId=${cid}` : 'https://space.workcosmo.in';
             if (isLocal) {
                 spaceUrl = cid ? `http://localhost:8090?companyId=${cid}` : 'http://localhost:8090';
             }
-            
+
             window.location.replace(spaceUrl);
         }
     }
@@ -5058,11 +5058,11 @@ window.deleteDocById = async (col, id) => {
                             col === 'interviews' ? cachedInterviews :
                                 col === 'offers' ? cachedOffers :
                                     col === 'whatsappTemplates' ? cachedWaTemplates :
-                                            col === 'masters_departments' ? cachedDepartments :
-                                                col === 'masters_designations' ? cachedDesignations :
-                                                    col === 'masters_industries' ? cachedIndustries :
-                                                        col === 'masters_sources' ? cachedSources :
-                                                            null;
+                                        col === 'masters_departments' ? cachedDepartments :
+                                            col === 'masters_designations' ? cachedDesignations :
+                                                col === 'masters_industries' ? cachedIndustries :
+                                                    col === 'masters_sources' ? cachedSources :
+                                                        null;
                 const row = cached?.find?.((r) => r.id === id);
                 let docData = row;
                 if (!docData) {
@@ -6479,329 +6479,6 @@ document.addEventListener('change', (e) => {
     }
 });
 
-// Career Portal Settings section removed — career portal is now managed via workcosmo.in/careers
-window.loadPortalSettings = async () => {
-    const container = document.getElementById('portal-settings-container');
-    if (!container) return;
-    container.innerHTML = `
-        <div class="glass-card p-8 rounded-3xl border border-slate-200 shadow-xl text-center py-16">
-            <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-external-link-alt text-2xl text-blue-500"></i>
-            </div>
-            <h4 class="text-xl font-bold text-slate-800 mb-2">Career Portal Moved</h4>
-            <p class="text-sm text-slate-500 max-w-sm mx-auto">The public career portal is now managed directly on <strong>workcosmo.in/careers</strong>.</p>
-            <a href="https://workcosmo.in/careers" target="_blank" rel="noopener" class="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 hover:bg-blue-700 transition-all">
-                <i class="fas fa-arrow-up-right-from-square"></i> Visit workcosmo.in/careers
-            </a>
-        </div>`;
-    return;
-    // Legacy code below kept for reference, no longer active
-    try {
-        const cid = currentUserProfile?.companyId;
-        const settingsDocId = cid ? companySettingsDocId(cid) : "publicPortal";
-        let docSnap = await getDoc(doc(db, "settings", settingsDocId));
-        let settingsData = {};
-        if (docSnap.exists()) {
-            settingsData = docSnap.data();
-        } else if (cid) {
-            const fallbackSnap = await getDoc(doc(db, "settings", "publicPortal"));
-            if (fallbackSnap.exists()) {
-                settingsData = fallbackSnap.data();
-            }
-        }
-        const data = {
-            primaryColor: '#3b82f6',
-            isLocked: false,
-            logoUrl: '',
-            backgroundUrl: '',
-            fontFamily: 'Plus Jakarta Sans, sans-serif',
-            companyName: 'Brawn Laboratories Ltd', // Default Brand Name
-            jobsDisplayMode: 'All',
-            selectedJobsList: [],
-            customCtaText: 'Apply Now',
-            ...settingsData
-        };
-
-        container.innerHTML = `
-                <form id="form-portal-settings" class="w-full space-y-6">
-                    <div class="glass-card p-8 rounded-3xl border border-slate-200 shadow-xl space-y-8">
-                        
-                        <!-- Header & Master Toggle -->
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b pb-6 border-slate-100 dark:border-slate-800">
-                            <div>
-                                <h4 class="text-xl font-bold flex items-center gap-2">
-                                    <i class="fas fa-tower-broadcast text-blue-500"></i> Public Portal Configuration
-                                </h4>
-                                <p class="text-sm text-slate-500 mt-1">Manage branding, visibility, and access for your public career page.</p>
-                                <div class="mt-3 flex items-center gap-3">
-                                    <a href="https://candidate.workcosmo.in" target="_blank" rel="noopener" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1.5 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800 transition-all">
-                                        <i class="fas fa-external-link-alt"></i> View Live Portal
-                                    </a>
-                                    <span class="text-[10px] font-mono text-slate-400 opacity-70">candidate.workcosmo.in</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
-                                <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Portal Status</span>
-                                <label for="portal-is-locked" class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" id="portal-is-locked" name="isLocked" class="sr-only peer" ${data.isLocked ? 'checked' : ''}>
-                                    <div class="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
-                                    <span class="ml-4 text-sm font-extrabold ${data.isLocked ? 'text-red-500' : 'text-green-500'} tracking-wide">${data.isLocked ? 'LOCKED' : 'ACTIVE'}</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                            <!-- Left Column: Branding -->
-                            <div class="space-y-6">
-                                <div>
-                                    <h4 class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-1">
-                                        <i class="fas fa-palette text-blue-500"></i> Visual Branding
-                                    </h4>
-                                    <p class="text-xs text-slate-400">Customize the look and feel of your candidate experience.</p>
-                                </div>
-                                <div class="space-y-1.5">
-                                    <label for="portal-primary-color" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Theme Color</label>
-                                    <div class="flex items-center gap-3">
-                                        <input type="color" id="portal-primary-color" name="primaryColor" value="${data.primaryColor || '#3b82f6'}" class="h-10 w-16 p-1 rounded cursor-pointer theme-input">
-                                        <input type="text" value="${data.primaryColor || '#3b82f6'}" class="theme-input flex-1 font-mono text-xs uppercase" readonly aria-label="Hex color value">
-                                    </div>
-                                </div>
-                                <div class="space-y-1.5">
-                                    <label for="portal-cta-text" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Custom Apply CTA Text</label>
-                                    <input type="text" id="portal-cta-text" name="customCtaText" value="${data.customCtaText || 'Apply Now'}" placeholder="e.g. Join the Team" class="theme-input" autocomplete="off">
-                                </div>
-                            </div>
-
-                            <!-- Right Column: Visibility & Content -->
-                            <div class="space-y-6">
-                                <h4 class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                                    <i class="fas fa-filter text-blue-500"></i> Exposure & Content
-                                </h4>
-                                
-                                <div class="space-y-3">
-                                    <label for="portal-about" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">About the Company (Intro text)</label>
-                                    <textarea id="portal-about" name="aboutCompany" class="theme-input min-h-[100px] text-sm leading-relaxed" placeholder="Share a few lines about your culture and mission...">${data.aboutCompany || ''}</textarea>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div class="space-y-1.5">
-                                        <label for="portal-support-email" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Support Email</label>
-                                        <input type="email" id="portal-support-email" name="supportEmail" value="${data.supportEmail || ''}" placeholder="careers@brand.com" class="theme-input" autocomplete="email">
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label for="portal-support-phone" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Support Phone</label>
-                                        <input type="text" id="portal-support-phone" name="supportPhone" value="${data.supportPhone || ''}" placeholder="+91..." class="theme-input" autocomplete="tel">
-                                    </div>
-                                </div>
-
-                                <!-- Social Links -->
-                                <div class="space-y-3">
-                                    <label for="portal-linkedin" class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Social Footprint</label>
-                                    <div class="space-y-2">
-                                        <div class="relative">
-                                            <i class="fab fa-linkedin absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                                            <input type="text" id="portal-linkedin" name="socialLinkedin" value="${data.socialLinkedin || ''}" placeholder="LinkedIn URL" class="theme-input !pl-10" autocomplete="url">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Relocated below -->
-
-                            </div>
-                        </div>
-
-                        <!-- Jobs Display Configuration (Full Width) -->
-                        <div class="space-y-5 pt-8 mt-4 border-t border-slate-100 dark:border-slate-800">
-                            <div class="mb-2">
-                                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2"><i class="fas fa-filter text-blue-500"></i> Portal Job Filters</label>
-                                <p class="text-[10px] mt-1 text-slate-500 leading-relaxed">Control which jobs are visible on the candidate portal in detail.</p>
-                            </div>
-                            
-                            <div class="space-y-2 max-w-sm">
-                                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Visibility Rule</label>
-                                <select id="portal-jobs-mode" name="jobsDisplayMode" class="theme-input text-sm font-bold" onchange="
-                                    document.getElementById('portal-jobs-rules').classList.toggle('hidden', this.value !== 'Rules');
-                                    document.getElementById('portal-jobs-selection').classList.toggle('hidden', this.value !== 'Selected');
-                                ">
-                                    <option value="All" ${data.jobsDisplayMode === 'All' || !data.jobsDisplayMode ? 'selected' : ''}>Show All Active Jobs</option>
-                                    <option value="Rules" ${data.jobsDisplayMode === 'Rules' ? 'selected' : ''}>Filter by Department / Location</option>
-                                    <option value="Selected" ${data.jobsDisplayMode === 'Selected' ? 'selected' : ''}>Manually Select Specific Jobs</option>
-                                </select>
-                            </div>
-
-                            <!-- Rules Configuration -->
-                            <div id="portal-jobs-rules" class="space-y-4 p-5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 ${data.jobsDisplayMode === 'Rules' ? '' : 'hidden'}">
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Allowed Departments</label>
-                                    <div class="flex flex-wrap gap-2.5">
-                                        ${[...new Set(cachedJobs.filter(j => j.status === 'Open').map(j => j.department).filter(Boolean))].map(d => `
-                                            <label class="flex items-center gap-2 cursor-pointer text-xs bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:border-blue-400 hover:shadow-md">
-                                                <input type="checkbox" name="jobsFilterDepts" value="${d}" ${data.jobsFilterDepts?.includes(d) ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                                <span class="text-slate-700 dark:text-slate-300 font-bold">${d}</span>
-                                            </label>
-                                        `).join('') || '<span class="text-xs text-slate-400 italic">No departments available</span>'}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 pt-2">Allowed Locations</label>
-                                    <div class="flex flex-wrap gap-2.5">
-                                        ${[...new Set(cachedJobs.filter(j => j.status === 'Open').map(j => j.location).filter(Boolean))].map(l => `
-                                            <label class="flex items-center gap-2 cursor-pointer text-xs bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:border-blue-400 hover:shadow-md">
-                                                <input type="checkbox" name="jobsFilterLocs" value="${l}" ${data.jobsFilterLocs?.includes(l) ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                                <span class="text-slate-700 dark:text-slate-300 font-bold">${l}</span>
-                                            </label>
-                                        `).join('') || '<span class="text-xs text-slate-400 italic">No locations available</span>'}
-                                    </div>
-                                </div>
-                                <p class="text-[9px] text-slate-500 pt-3 border-t border-slate-200 dark:border-slate-700 uppercase font-black tracking-wider">Note: Jobs must match selected departments AND locations. If empty, all are shown.</p>
-                            </div>
-
-                            <!-- Manual Selection (Enhanced) -->
-                            <div id="portal-jobs-selection" class="space-y-4 p-5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 ${data.jobsDisplayMode === 'Selected' ? '' : 'hidden'}">
-                                
-                                <div class="flex flex-col md:flex-row gap-4 mb-2">
-                                    <div class="flex-1 relative">
-                                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                        <input type="text" id="manual-job-search" placeholder="Search by job title..." class="theme-input !pl-10 text-sm font-bold h-11" onkeyup="filterPortalManualJobs()">
-                                    </div>
-                                    <select id="manual-job-dept" class="theme-input text-sm md:w-56 font-bold h-11" onchange="filterPortalManualJobs()">
-                                        <option value="">All Departments</option>
-                                        ${[...new Set(cachedJobs.filter(j => j.status === 'Open').map(j => j.department).filter(Boolean))].map(d => `<option value="${d}">${d}</option>`).join('')}
-                                    </select>
-                                    <select id="manual-job-loc" class="theme-input text-sm md:w-56 font-bold h-11" onchange="filterPortalManualJobs()">
-                                        <option value="">All Locations</option>
-                                        ${[...new Set(cachedJobs.filter(j => j.status === 'Open').map(j => j.location).filter(Boolean))].map(l => `<option value="${l}">${l}</option>`).join('')}
-                                    </select>
-                                </div>
-                                
-                                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
-                                    <label class="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors">
-                                        <input type="checkbox" id="manual-job-select-all" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" onchange="toggleAllManualJobs(this.checked)">
-                                        Select All Visible Match
-                                    </label>
-                                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-white dark:bg-slate-900 px-3 py-1 rounded-full shadow-sm border border-slate-200 dark:border-slate-700" id="manual-job-count">Showing ${cachedJobs.filter(j => j.status === 'Open').length} jobs</span>
-                                </div>
-                                
-                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar" id="manual-jobs-list">
-                                    ${cachedJobs.filter(j => j.status === 'Open').map(j => `
-                                        <label class="manual-job-item flex items-start gap-3 py-2 cursor-pointer bg-white dark:bg-slate-900 p-3.5 rounded-xl transition-all border border-slate-200 dark:border-slate-700 shadow-sm hover:border-blue-400 group" data-title="${(j.title || '').toLowerCase()}" data-dept="${j.department || ''}" data-loc="${j.location || ''}">
-                                            <input type="checkbox" name="selectedJobsList" value="${j.id}" ${data.selectedJobsList?.includes(j.id) ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 mt-0.5 transition-transform group-hover:scale-110" onchange="updateManualJobSelectAll()">
-                                            <div class="flex flex-col flex-1 min-w-0">
-                                                <span class="text-xs font-black text-slate-800 dark:text-slate-200 leading-tight truncate" title="${j.title}">${j.title}</span>
-                                                <span class="text-[9px] font-bold text-slate-500 uppercase mt-1.5 flex items-center gap-1.5 truncate"><i class="fas fa-layer-group text-slate-400 w-3 text-center"></i> ${j.department || 'General'}</span>
-                                                <span class="text-[9px] font-bold text-slate-500 uppercase mt-0.5 flex items-center gap-1.5 truncate"><i class="fas fa-location-dot text-slate-400 w-3 text-center"></i> ${j.location || 'Remote'}</span>
-                                            </div>
-                                        </label>
-                                    `).join('')}
-                                    ${cachedJobs.filter(j => j.status === 'Open').length === 0 ? '<p class="text-xs text-red-500 font-bold col-span-full">No active jobs found.</p>' : ''}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pt-8 border-t border-slate-100 dark:border-slate-800">
-                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold shadow-xl shadow-blue-600/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3">
-                                <i class="fas fa-save shadow-sm"></i>
-                                Save & Synchronize Public Portal
-                            </button>
-                        </div>
-                    </div>
-                </form>`;
-
-        window.filterPortalManualJobs = () => {
-            const search = document.getElementById('manual-job-search').value.toLowerCase();
-            const dept = document.getElementById('manual-job-dept').value;
-            const loc = document.getElementById('manual-job-loc').value;
-            const items = document.querySelectorAll('.manual-job-item');
-            let count = 0;
-
-            items.forEach(item => {
-                const iTitle = item.getAttribute('data-title');
-                const iDept = item.getAttribute('data-dept');
-                const iLoc = item.getAttribute('data-loc');
-
-                const matchSearch = iTitle.includes(search);
-                const matchDept = !dept || iDept === dept;
-                const matchLoc = !loc || iLoc === loc;
-
-                if (matchSearch && matchDept && matchLoc) {
-                    item.style.display = 'flex';
-                    count++;
-                } else {
-                    item.style.display = 'none';
-                }
-            });
-
-            const countEl = document.getElementById('manual-job-count');
-            if (countEl) countEl.innerText = `Showing ${count} jobs`;
-            window.updateManualJobSelectAll();
-        };
-
-        window.toggleAllManualJobs = (checked) => {
-            const items = document.querySelectorAll('.manual-job-item');
-            items.forEach(item => {
-                if (item.style.display !== 'none') {
-                    const cb = item.querySelector('input[type="checkbox"]');
-                    if (cb) cb.checked = checked;
-                }
-            });
-            window.updateManualJobSelectAll();
-        };
-
-        window.updateManualJobSelectAll = () => {
-            const items = document.querySelectorAll('.manual-job-item');
-            let allChecked = true;
-            let anyVisible = false;
-            items.forEach(item => {
-                if (item.style.display !== 'none') {
-                    anyVisible = true;
-                    const cb = item.querySelector('input[type="checkbox"]');
-                    if (cb && !cb.checked) allChecked = false;
-                }
-            });
-            const master = document.getElementById('manual-job-select-all');
-            if (master) {
-                master.checked = anyVisible && allChecked;
-            }
-        };
-
-        // Initialize state on render
-        setTimeout(() => { if (document.getElementById('manual-job-select-all')) window.updateManualJobSelectAll(); }, 50);
-
-        document.getElementById('form-portal-settings').onsubmit = async (e) => {
-            e.preventDefault();
-            const fd = new FormData(e.target);
-
-            const s = {
-                primaryColor: fd.get('primaryColor'),
-                customCtaText: fd.get('customCtaText'),
-                // UX fields removed as per request
-                aboutCompany: fd.get('aboutCompany'),
-                supportEmail: fd.get('supportEmail'),
-                supportPhone: fd.get('supportPhone'),
-                socialLinkedin: fd.get('socialLinkedin'),
-                jobsDisplayMode: fd.get('jobsDisplayMode'),
-                jobsFilterDepts: fd.getAll('jobsFilterDepts'),
-                jobsFilterLocs: fd.getAll('jobsFilterLocs'),
-                selectedJobsList: fd.getAll('selectedJobsList'),
-                isLocked: e.target.querySelector('input[name="isLocked"]').checked,
-                updatedAt: serverTimestamp()
-            };
-
-            try {
-                const cid = currentUserProfile?.companyId;
-                const settingsDocId = cid ? companySettingsDocId(cid) : "publicPortal";
-                await setDoc(doc(db, "settings", settingsDocId), withCompanyId(s, cid || undefined));
-                showToast("Portal Synchronized Successfully");
-                loadPortalSettings();
-            } catch (e) {
-                showError("Load failed");
-            }
-        };
-    } catch (e) {
-        console.error("Portal Load Error:", e);
-        showError("Load failed");
-    }
-};
 
 // --- POLYMORPHIC PROFILE VIEW LOGIC ---
 window.openProfileView = (subtitle, title, icon, candidateId) => {

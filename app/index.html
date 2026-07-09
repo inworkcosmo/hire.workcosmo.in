@@ -261,7 +261,7 @@
     <div id="auth-loader" class="fixed inset-0 bg-white dark:bg-[#0b1120] z-[9999] flex items-center justify-center">
         <div class="text-center">
             <div class="flex items-center gap-3 text-2xl font-black text-slate-900 dark:text-white mb-8 justify-center">
-                <img src="https://workcosmo.in/src/images/ngu_logo.png" alt="Workcosmo" class="h-8">
+                <img src="https://workcosmo.in/src/images/wc_logo.png" alt="Workcosmo" class="h-8">
                 <span>Workcosmo Hire</span>
             </div>
             <div class="w-10 h-10 border-4 border-slate-200 dark:border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
@@ -622,11 +622,11 @@
                                 <p class="text-[10px] font-bold uppercase text-slate-400 tracking-widest">Median CTC
                                     (LPA)
                                 </p>
-                                <p class="text-xl font-bold mt-1" id="stat-median-ctc">₹0</p>
+                                <p class="text-xl font-bold mt-1" id="stat-median-ctc">â‚¹0</p>
                             </div>
                             <div
                                 class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800">
-                                <p class="text-[10px] font-bold uppercase text-slate-400 tracking-widest">Offer→Join
+                                <p class="text-[10px] font-bold uppercase text-slate-400 tracking-widest">Offerâ†’Join
                                     Ratio
                                 </p>
                                 <p class="text-xl font-bold mt-1 text-indigo-500" id="stat-join-ratio">0%</p>
@@ -915,7 +915,7 @@
                                     class="px-3 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 outline-none">
                                     <option value="hired-desc">Newest first</option>
                                     <option value="hired-asc">Oldest first</option>
-                                    <option value="name-asc">Name A–Z</option>
+                                    <option value="name-asc">Name Aâ€“Z</option>
                                     <option value="ctc-desc">Highest CTC</option>
                                 </select>
                                 <span id="archive-result-count" class="text-xs font-bold text-slate-500 px-2"></span>
@@ -2039,11 +2039,11 @@
                                         </select>
                                     </div>
                                     <div class="col-span-1">
-                                        <label class="field-label">Annual Budget (₹ LPA)</label>
+                                        <label class="field-label">Annual Budget (â‚¹ LPA)</label>
                                         <div class="relative">
                                             <input type="number" step="0.1" name="budget" id="job-budget-input" required
                                                 class="theme-input !pr-12" placeholder="e.g. 12.5"
-                                                oninput="document.getElementById('job-budget-monthly-imm').innerText = this.value ? '≈ ₹' + Math.round((this.value * 100000) / 12).toLocaleString() + '/mo' : ''">
+                                                oninput="document.getElementById('job-budget-monthly-imm').innerText = this.value ? 'â‰ˆ â‚¹' + Math.round((this.value * 100000) / 12).toLocaleString() + '/mo' : ''">
                                             <span
                                                 class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">LPA</span>
                                         </div>
@@ -2229,76 +2229,76 @@
                                     <select id="cand-qualification" name="qualification"
                                         class="theme-input searchable-select">
                                         <option value="">-- Select Qualification --</option>
-                                        <optgroup label="─── School Level ───">
+                                        <optgroup label="â”€â”€â”€ School Level â”€â”€â”€">
                                             <option value="10th Pass">10th Pass (SSC / Matriculation)</option>
-                                            <option value="12th Pass (Science)">12th Pass – Science (PCB / PCM)</option>
-                                            <option value="12th Pass (Commerce)">12th Pass – Commerce</option>
-                                            <option value="12th Pass (Arts)">12th Pass – Arts</option>
+                                            <option value="12th Pass (Science)">12th Pass â€“ Science (PCB / PCM)</option>
+                                            <option value="12th Pass (Commerce)">12th Pass â€“ Commerce</option>
+                                            <option value="12th Pass (Arts)">12th Pass â€“ Arts</option>
                                         </optgroup>
-                                        <optgroup label="─── Pharmacy Degrees ───">
+                                        <optgroup label="â”€â”€â”€ Pharmacy Degrees â”€â”€â”€">
                                             <option value="D.Pharm">D.Pharm (Diploma in Pharmacy)</option>
                                             <option value="B.Pharm">B.Pharm (Bachelor of Pharmacy)</option>
                                             <option value="M.Pharm">M.Pharm (Master of Pharmacy)</option>
                                             <option value="Pharm.D">Pharm.D (Doctor of Pharmacy)</option>
-                                            <option value="Ph.D (Pharmacy)">Ph.D – Pharmacy</option>
+                                            <option value="Ph.D (Pharmacy)">Ph.D â€“ Pharmacy</option>
                                         </optgroup>
-                                        <optgroup label="─── Life Sciences / Biology ───">
-                                            <option value="B.Sc (Life Science)">B.Sc – Life Sciences</option>
-                                            <option value="B.Sc (Biotechnology)">B.Sc – Biotechnology</option>
-                                            <option value="B.Sc (Biochemistry)">B.Sc – Biochemistry</option>
-                                            <option value="B.Sc (Microbiology)">B.Sc – Microbiology</option>
-                                            <option value="B.Sc (Chemistry)">B.Sc – Chemistry</option>
-                                            <option value="B.Sc (Zoology / Botany)">B.Sc – Zoology / Botany</option>
-                                            <option value="M.Sc (Life Science)">M.Sc – Life Sciences</option>
-                                            <option value="M.Sc (Biotechnology)">M.Sc – Biotechnology</option>
-                                            <option value="M.Sc (Biochemistry)">M.Sc – Biochemistry</option>
-                                            <option value="M.Sc (Microbiology)">M.Sc – Microbiology</option>
-                                            <option value="M.Sc (Chemistry)">M.Sc – Chemistry</option>
-                                            <option value="Ph.D (Life Sciences)">Ph.D – Life Sciences / Chemistry
+                                        <optgroup label="â”€â”€â”€ Life Sciences / Biology â”€â”€â”€">
+                                            <option value="B.Sc (Life Science)">B.Sc â€“ Life Sciences</option>
+                                            <option value="B.Sc (Biotechnology)">B.Sc â€“ Biotechnology</option>
+                                            <option value="B.Sc (Biochemistry)">B.Sc â€“ Biochemistry</option>
+                                            <option value="B.Sc (Microbiology)">B.Sc â€“ Microbiology</option>
+                                            <option value="B.Sc (Chemistry)">B.Sc â€“ Chemistry</option>
+                                            <option value="B.Sc (Zoology / Botany)">B.Sc â€“ Zoology / Botany</option>
+                                            <option value="M.Sc (Life Science)">M.Sc â€“ Life Sciences</option>
+                                            <option value="M.Sc (Biotechnology)">M.Sc â€“ Biotechnology</option>
+                                            <option value="M.Sc (Biochemistry)">M.Sc â€“ Biochemistry</option>
+                                            <option value="M.Sc (Microbiology)">M.Sc â€“ Microbiology</option>
+                                            <option value="M.Sc (Chemistry)">M.Sc â€“ Chemistry</option>
+                                            <option value="Ph.D (Life Sciences)">Ph.D â€“ Life Sciences / Chemistry
                                             </option>
                                         </optgroup>
-                                        <optgroup label="─── Medical Degrees ───">
+                                        <optgroup label="â”€â”€â”€ Medical Degrees â”€â”€â”€">
                                             <option value="MBBS">MBBS</option>
                                             <option value="BDS">BDS (Dental)</option>
                                             <option value="BAMS">BAMS (Ayurveda)</option>
                                             <option value="BHMS">BHMS (Homeopathy)</option>
                                             <option value="MD">MD (Doctor of Medicine)</option>
-                                            <option value="MS (Surgery)">MS – Surgery</option>
+                                            <option value="MS (Surgery)">MS â€“ Surgery</option>
                                             <option value="DNB">DNB (Diplomate of National Board)</option>
                                         </optgroup>
-                                        <optgroup label="─── Nursing & Allied Health ───">
+                                        <optgroup label="â”€â”€â”€ Nursing & Allied Health â”€â”€â”€">
                                             <option value="GNM">GNM (General Nursing & Midwifery)</option>
                                             <option value="ANM">ANM (Auxiliary Nursing & Midwifery)</option>
-                                            <option value="B.Sc Nursing">B.Sc – Nursing</option>
-                                            <option value="M.Sc Nursing">M.Sc – Nursing</option>
-                                            <option value="B.Sc (MLT)">B.Sc – Medical Lab Technology</option>
+                                            <option value="B.Sc Nursing">B.Sc â€“ Nursing</option>
+                                            <option value="M.Sc Nursing">M.Sc â€“ Nursing</option>
+                                            <option value="B.Sc (MLT)">B.Sc â€“ Medical Lab Technology</option>
                                             <option value="DMLT">DMLT (Diploma in MLT)</option>
-                                            <option value="B.Sc (Radiology)">B.Sc – Radiology / Imaging</option>
-                                            <option value="B.Sc (Physiotherapy)">B.Sc – Physiotherapy</option>
+                                            <option value="B.Sc (Radiology)">B.Sc â€“ Radiology / Imaging</option>
+                                            <option value="B.Sc (Physiotherapy)">B.Sc â€“ Physiotherapy</option>
                                         </optgroup>
-                                        <optgroup label="─── Regulatory / Quality / Management ───">
-                                            <option value="MBA (Pharma)">MBA – Pharma / Healthcare Management</option>
-                                            <option value="PG Diploma (Regulatory Affairs)">PG Diploma – Regulatory
+                                        <optgroup label="â”€â”€â”€ Regulatory / Quality / Management â”€â”€â”€">
+                                            <option value="MBA (Pharma)">MBA â€“ Pharma / Healthcare Management</option>
+                                            <option value="PG Diploma (Regulatory Affairs)">PG Diploma â€“ Regulatory
                                                 Affairs</option>
-                                            <option value="PG Diploma (Clinical Research)">PG Diploma – Clinical
+                                            <option value="PG Diploma (Clinical Research)">PG Diploma â€“ Clinical
                                                 Research</option>
-                                            <option value="PG Diploma (Quality Assurance)">PG Diploma – Quality
+                                            <option value="PG Diploma (Quality Assurance)">PG Diploma â€“ Quality
                                                 Assurance</option>
-                                            <option value="PG Diploma (Drug Regulatory Affairs)">PG Diploma – Drug
+                                            <option value="PG Diploma (Drug Regulatory Affairs)">PG Diploma â€“ Drug
                                                 Regulatory Affairs</option>
-                                            <option value="Certificate (GMP / GLP)">Certificate – GMP / GLP</option>
+                                            <option value="Certificate (GMP / GLP)">Certificate â€“ GMP / GLP</option>
                                         </optgroup>
-                                        <optgroup label="─── Engineering / Technical ───">
-                                            <option value="B.Tech (Chemical)">B.Tech / B.E – Chemical Engineering
+                                        <optgroup label="â”€â”€â”€ Engineering / Technical â”€â”€â”€">
+                                            <option value="B.Tech (Chemical)">B.Tech / B.E â€“ Chemical Engineering
                                             </option>
-                                            <option value="B.Tech (Biotech)">B.Tech / B.E – Biotechnology</option>
-                                            <option value="B.Tech (Instrumentation)">B.Tech – Instrumentation
+                                            <option value="B.Tech (Biotech)">B.Tech / B.E â€“ Biotechnology</option>
+                                            <option value="B.Tech (Instrumentation)">B.Tech â€“ Instrumentation
                                                 Engineering</option>
-                                            <option value="Diploma (Chemical Engineering)">Diploma – Chemical
+                                            <option value="Diploma (Chemical Engineering)">Diploma â€“ Chemical
                                                 Engineering</option>
                                             <option value="ITI">ITI (Industrial Training Institute)</option>
                                         </optgroup>
-                                        <optgroup label="─── Commerce / Other ───">
+                                        <optgroup label="â”€â”€â”€ Commerce / Other â”€â”€â”€">
                                             <option value="B.Com">B.Com</option>
                                             <option value="M.Com">M.Com</option>
                                             <option value="BBA">BBA</option>
@@ -2483,7 +2483,7 @@
                                 <div>
                                     <label class="field-label">Current CTC (Monthly)</label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">₹</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">â‚¹</span>
                                         <input type="number" id="cand-current-ctc" name="currentCTC" required
                                             class="theme-input !pl-8">
                                     </div>
@@ -2491,7 +2491,7 @@
                                 <div>
                                     <label class="field-label">Expected CTC (Monthly)</label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">₹</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">â‚¹</span>
                                         <input type="number" id="cand-expected-ctc" name="expectedCTC" required
                                             class="theme-input !pl-8">
                                     </div>
@@ -2499,7 +2499,7 @@
                                 <div>
                                     <label class="field-label">Final Offered (if Selected)</label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">₹</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">â‚¹</span>
                                         <input type="number" id="cand-offered-ctc" name="offeredCTC"
                                             class="theme-input !pl-8">
                                     </div>

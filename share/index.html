@@ -327,6 +327,7 @@
             </div>
         </main>
     </div>
+
     <!-- Firebase (compat SDK) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -426,8 +427,10 @@
         }
         function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
 
-        const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['trialing', 'active', 'grace']);
-        const RESERVED_HOSTS = new Set(['anchan31', 'access', 'app', 'candidate', 'careers', 'share', 'workcosmo', 'www', 'localhost', '127']);
+        // --- TENANT RESOLUTION (mirrors app/js/access_control.js) ---
+        const RESERVED_HOSTS = new Set(['anchan31', 'access', 'app', 'candidate', 'careers', 'core', 'hire', 'perform', 'share', 'space', 'workcosmo', 'www', 'localhost', '127']);
+        const PRODUCT_HOSTS = new Set(['hire', 'core', 'perform', 'ai']);
+        const PATH_RESERVED_SEGMENTS = new Set(['', 'app', 'api', 'assets', 'careers', 'css', 'index.html', 'js', 'share', 'space', 'src', 'shared']);
 
         function normalizeClientId(value = '') {
             return value.toString().toLowerCase().trim()
@@ -447,17 +450,30 @@
             return RESERVED_HOSTS.has(subdomain) ? '' : subdomain;
         }
 
-        function subscriptionUsable(subscription) {
-            if (!subscription || !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status)) return false;
-            const expiry = subscription.currentPeriodEnd || subscription.trialEndsAt || subscription.expiresAt;
-            if (!expiry) return true;
-            const expiryDate = expiry.seconds ? new Date(expiry.seconds * 1000) : new Date(expiry);
-            if (Number.isNaN(expiryDate.getTime())) return true;
-            const graceDays = Number(subscription.gracePeriodDays || 0);
-            expiryDate.setDate(expiryDate.getDate() + graceDays);
-            return expiryDate >= new Date();
+        function getTenantFromPath() {
+            const host = window.location.hostname.toLowerCase();
+            const firstHostLabel = normalizeClientId(host.split('.')[0] || '');
+            const isProductHost = PRODUCT_HOSTS.has(firstHostLabel);
+            const firstSegment = normalizeClientId(window.location.pathname.split('/').filter(Boolean)[0] || '');
+            if (!firstSegment || PATH_RESERVED_SEGMENTS.has(firstSegment)) return '';
+            if (isProductHost || host === 'localhost' || host === '127.0.0.1') return firstSegment;
+            return '';
         }
 
+        function getTenantFromQuery() {
+            const params = new URLSearchParams(window.location.search);
+            for (const key of ['companyId', 'company', 'cid', 'clientId', 'subdomain']) {
+                const value = params.get(key);
+                if (value) return normalizeClientId(value);
+            }
+            return '';
+        }
+
+        function resolveShareTenant() {
+            return getTenantFromHost() || getTenantFromPath() || getTenantFromQuery() || '';
+        }
+
+        // --- COMPANY LOOKUP ---
         async function loadCompanyByClientId(clientId) {
             const direct = await db.collection('companies').doc(clientId).get();
             if (direct.exists) return { id: direct.id, ...direct.data() };
@@ -469,32 +485,26 @@
             return null;
         }
 
+        // --- ACCESS CHECK (no subscription/feature gating — hire enabled = share works) ---
         async function requireShareAccess(candidate) {
             const candidateClientId = normalizeClientId(candidate.companyId || candidate.clientId || candidate.subdomain);
-            const hostClientId = getTenantFromHost();
-            if (hostClientId) {
-                const hostCompany = await loadCompanyByClientId(hostClientId);
-                if (hostCompany && hostCompany.id !== candidateClientId) {
-                    throw new Error('This share link belongs to another workspace.');
-                }
-            }
-            if (!candidateClientId) return;
+            const urlClientId = resolveShareTenant();
 
-            const company = await loadCompanyByClientId(candidateClientId);
+            // If URL carries a companyId, ensure candidate belongs to that workspace
+            if (urlClientId && candidateClientId && urlClientId !== candidateClientId) {
+                throw new Error('This share link belongs to another workspace.');
+            }
+
+            const clientId = candidateClientId || urlClientId;
+            if (!clientId) return; // No company context → skip workspace checks
+
+            const company = await loadCompanyByClientId(clientId);
             if (!company) throw new Error('Workspace not found.');
             if (company.status !== 'active') throw new Error('Workspace is inactive.');
 
-            const subscriptionId = company.subscriptionId;
-            const subscriptionSnap = subscriptionId ? await db.collection('subscriptions').doc(subscriptionId).get() : null;
-            const subscription = subscriptionSnap && subscriptionSnap.exists ? subscriptionSnap.data() : null;
-            if (!subscriptionUsable(subscription)) throw new Error('Share portal subscription is inactive.');
-
-            const features = Array.isArray(subscription.customFeatures) && subscription.customFeatures.length
-                ? subscription.customFeatures
-                : Array.isArray(company.features) && company.features.length
-                    ? company.features
-                    : ['recruitModule', 'careerPortal', 'shareProfile', 'qrBridgeLogin', 'advancedAnalytics'];
-            if (!features.includes('shareProfile')) throw new Error('Share portal is not enabled for this workspace.');
+            // If hire module is enabled, share profile works — no separate subscription/feature gating
+            const modulesEnabled = company.modulesEnabled || {};
+            if (modulesEnabled.hire === false) throw new Error('Hire module is not enabled for this workspace.');
         }
 
         function isInlineViewable(url) {

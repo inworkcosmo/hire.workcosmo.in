@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/:companyId/share/index.html",
+      "destination": "/share/index.html"
+    },
+    {
+      "source": "/:companyId/share",
+      "destination": "/share/index.html"
+    },
+    {
       "source": "/share",
       "destination": "/share/index.html"
     },

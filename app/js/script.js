@@ -6543,8 +6543,12 @@ function _shareHash(str) {
 window.generateShareLink = async (candidateId) => {
     const secret = 'rshr2026';
     const token = _shareHash(candidateId + ':' + secret);
-    const baseUrl = `${window.location.origin}/share`;
-    const shareUrl = `${baseUrl}/index.html?id=${candidateId}&token=${token}`;
+    // Resolve companyId from the candidate record or from the logged-in user's profile
+    const candidate = cachedCandidates.find(x => x.id === candidateId);
+    const companyId = normalizeClientId(candidate?.companyId || candidate?.clientId || getActiveCompanyId());
+    const shareUrl = companyId
+        ? `${window.location.origin}/${companyId}/share/index.html?id=${candidateId}&token=${token}`
+        : `${window.location.origin}/share/index.html?id=${candidateId}&token=${token}`;
     try {
         await navigator.clipboard.writeText(shareUrl);
         showToast('Profile link copied to clipboard!');

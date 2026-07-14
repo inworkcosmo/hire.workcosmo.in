@@ -1129,21 +1129,7 @@ onAuthStateChanged(auth, async (user) => {
             return;
         }
 
-        // Single session enforcement
-        const tabSessionId = crypto.randomUUID();
-        sessionStorage.setItem('tab_session_id', tabSessionId);
-        try {
-            await setDoc(doc(db, 'users', user.uid), { activeSessionId: tabSessionId }, { merge: true });
-        } catch (e) {
-            console.error('Failed to register session ID', e);
-        }
 
-        onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
-            if (docSnap.exists() && docSnap.data().activeSessionId && docSnap.data().activeSessionId !== tabSessionId) {
-                alert('You have logged in from another tab or device. This session will now be closed.');
-                signOut(auth);
-            }
-        });
 
         currentUser = user;
         currentUserProfile = profile;

@@ -8,10 +8,29 @@ const {
   sendError
 } = require('../../lib/aiAuth');
 
+const ALLOWED_RESUME_HOSTS = new Set([
+  'res.cloudinary.com',
+  'firebasestorage.googleapis.com',
+  'storage.googleapis.com'
+]);
+
+function assertSafeResumeUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_) {
+    throw new Error('Invalid resume URL.');
+  }
+  if (parsed.protocol !== 'https:' || !ALLOWED_RESUME_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error('Resume URL host is not permitted.');
+  }
+}
+
 async function extractTextFromResume({ resumeText, resumeUrl }) {
   if (resumeText && String(resumeText).trim()) return String(resumeText).slice(0, 25000);
   if (!resumeUrl) throw new Error('Provide resumeUrl or resumeText.');
 
+  assertSafeResumeUrl(resumeUrl);
   const response = await fetch(resumeUrl);
   if (!response.ok) throw new Error('Could not download resume.');
   const contentType = response.headers.get('content-type') || '';

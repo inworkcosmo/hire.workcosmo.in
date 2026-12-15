@@ -176,15 +176,14 @@ async function loadUserDirectoryForAssignments() {
 
 function syncWorkspacePlanLimits(company) {
     if (!company) return;
-    const limits = resolvePlanLimits(null, company);
     window.activeSubscription = {
-        plan: limits.plan || company.plan || 'starter',
-        status: company.subscriptionStatus || company.status || 'active',
+        plan: 'full_suite',
+        status: company.status || 'active',
         limits: {
-            users: limits.maxUsers,
-            jobs: Number(company.maxJobs || company.limits?.jobs || 10)
+            users: Number(company.userLimit || company.maxUsers || 9999),
+            jobs: Infinity
         },
-        expiresAt: company.subscriptionExpiresAt || null
+        expiresAt: null
     };
 }
 
@@ -517,6 +516,7 @@ window.filterOffersByStatus = (status) => {
 
 
 let cachedWaTemplates = []; // added back
+let cachedInterviewers = [];
 
 let cachedTalentPool = [];
 let whatsappSelectedCandidates = new Set();
@@ -903,7 +903,8 @@ async function performSSOLogin(idToken) {
 
 async function checkAndHandleSSO() {
     const params = new URLSearchParams(window.location.search);
-    const ssoToken = params.get("ssoToken");
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const ssoToken = hashParams.get("ssoToken") || params.get("ssoToken");
     const tenant = resolveTenantClientId({ includeSession: true, includeInput: false });
 
     if (ssoToken) {
@@ -1274,7 +1275,7 @@ function setupRealtimeListeners() {
             syncWorkspacePlanLimits(company);
             const subBadge = document.getElementById('nav-subscription-badge');
             if (subBadge) {
-                subBadge.textContent = String(window.activeSubscription.plan).toUpperCase();
+                subBadge.textContent = 'FULL SUITE';
                 subBadge.classList.remove('hidden');
                 if (window.activeSubscription.status !== 'active') {
                     subBadge.classList.replace('bg-emerald-100', 'bg-rose-100');
@@ -1297,7 +1298,7 @@ function setupRealtimeListeners() {
             syncWorkspacePlanLimits(company);
             const subBadge = document.getElementById('nav-subscription-badge');
             if (subBadge) {
-                subBadge.textContent = String(window.activeSubscription.plan).toUpperCase();
+                subBadge.textContent = 'FULL SUITE';
                 subBadge.classList.remove('hidden');
                 if (window.activeSubscription.status !== 'active') {
                     subBadge.classList.replace('bg-emerald-100', 'bg-rose-100');
@@ -1421,6 +1422,17 @@ function setupRealtimeListeners() {
         queueRender();
         bump();
     }, (error) => handleError("WhatsApp Templates", error));
+
+    // Listen for Interview Panel / HODs (Filtered by Company)
+    const panelQuery = query(collection(db, "interviewers"), where("companyId", "==", cid), limit(100));
+    onSnapshot(panelQuery, (snapshot) => {
+        logSource("Interview Panel", snapshot);
+        cachedInterviewers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        populatePanelSelect();
+        renderInterviewerDirectory();
+        bump();
+    }, (error) => handleError("Interview Panel", error));
 }
 
 // --- WHATSAPP FUNCTIONS ---
@@ -2479,6 +2491,7 @@ function exportArchiveCSV() {
 }
 
 function renderInterviews() {
+    checkPendingMandatoryFeedback();
     const container = document.getElementById('interviews-list');
     if (!container) return;
     const q = getEffectiveQuery('interviews');
@@ -2592,10 +2605,11 @@ function renderInterviews() {
                             <span class="text-slate-300">•</span>
                             <span><i class="fas fa-building text-slate-400"></i> ${company ? company.name : 'N/A'}</span>
                         </div>
-                        <div class="mt-2 flex items-center gap-2">
+                        <div class="mt-2 flex items-center gap-2 flex-wrap">
                              <span class="text-[9px] px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-bold text-slate-500 uppercase tracking-tighter border border-slate-200 dark:border-slate-700">
                                 ${i.round || 'Initial Round'}
                              </span>
+                             ${i.feedbackSubmitted ? `<span class="text-[9px] px-1.5 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded font-bold uppercase tracking-tighter border border-emerald-500/30">Score: ${i.feedback?.overallScore ?? 0}% (${escapeHtml(i.feedback?.decision || 'Scored')})</span>` : (i.feedbackSubmitted === false && ['Scheduled', 'In Progress'].includes(status) ? `<span class="text-[9px] px-1.5 py-0.5 bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded font-bold uppercase tracking-tighter border border-amber-500/30"><i class="fas fa-lock mr-1"></i>Awaiting HOD Feedback</span>` : '')}
                         </div>
                     </div>
 
@@ -2611,10 +2625,18 @@ function renderInterviews() {
                     </div>
 
                     <div class="interview-actions-col">
-                        ${i.meetingLink ? `
+                        ${i.meetingLink ? ((i.dailyRoomName || i.meetingLink.includes('daily.co')) ? `
+                        <button onclick="joinEmbeddedInterview('${i.id}')" class="btn-action-round text-emerald-500 hover:bg-emerald-600 hover:text-white" title="Join Embedded Meeting">
+                            <i class="fas fa-video"></i>
+                        </button>` : `
                         <a href="${i.meetingLink}" target="_blank" class="btn-action-round text-emerald-500 hover:text-white" title="Join Meeting">
                             <i class="fas fa-video"></i>
-                        </a>` : ''}
+                        </a>`) : ''}
+
+                        ${i.interviewerEmail && !i.feedbackSubmitted ? `
+                        <button onclick="resendHodInvite('${i.id}')" class="btn-action-round text-purple-500 hover:bg-purple-600 hover:text-white" title="Resend HOD Invite &amp; Scorecard Link">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>` : ''}
                         
                         <button onclick="rescheduleInterview('${i.id}')" class="btn-action-round hover:bg-blue-500" title="Reschedule">
                             <i class="fas fa-calendar-alt"></i>
@@ -3187,15 +3209,6 @@ window.editCompany = async (id) => {
 
 document.getElementById('form-job').onsubmit = async (e) => {
     e.preventDefault();
-
-    // Limit Check
-    if (window.activeSubscription && window.activeSubscription.limits) {
-        const currentJobs = cachedJobs.filter(j => j.status === 'Open').length;
-        if (currentJobs >= window.activeSubscription.limits.jobs) {
-            showToast(`Limit Reached: Your ${window.activeSubscription.plan} plan only allows ${window.activeSubscription.limits.jobs} open jobs.`, 'error');
-            return;
-        }
-    }
 
     const btn = e.target.querySelector('button[type="submit"]');
     const orig = btn.innerText; btn.innerText = "Saving..."; btn.disabled = true;
@@ -3862,15 +3875,84 @@ document.getElementById('form-interview').onsubmit = async (e) => {
 
         if (editId) {
             const prev = cachedInterviews.find((i) => i.id === editId);
+            const rawPasskey = String(data.passkey || '').trim();
+            delete data.passkey;
+            if (data.interviewerEmail) {
+                data.interviewerEmail = String(data.interviewerEmail).trim().toLowerCase();
+            }
+            if (rawPasskey) {
+                data.passkeyHash = await sha256Hex(rawPasskey);
+            }
             await updateDoc(doc(db, "interviews", editId), stampOwnedUpdate({ ...data, assignedTo: assignees }));
             await appendAuditEntry('interviews', editId, 'update', { status: data.status });
+            if (prev && prev.dateTime !== data.dateTime && (data.meetingLink || prev.meetingLink)) {
+                const job = cand?.jobId ? cachedJobs.find(j => j.id === cand.jobId) : null;
+                sendInterviewInviteApi({
+                    interviewId: editId,
+                    candidateName: cand?.name || 'Candidate',
+                    candidateEmail: cand?.email || '',
+                    jobTitle: job?.title || 'Open Position',
+                    round: data.round,
+                    dateTime: data.dateTime,
+                    mode: data.mode,
+                    meetingLink: data.meetingLink || prev.meetingLink,
+                    interviewerName: data.interviewer,
+                    interviewerEmail: data.interviewerEmail || prev.interviewerEmail || '',
+                    feedbackToken: prev.feedbackToken || '',
+                    passkey: rawPasskey
+                }).catch((err) => console.warn('Reschedule email failed:', err));
+            }
             showToast("Interview Updated!");
         } else {
+            const newRef = doc(collection(db, "interviews"));
+            const job = cand?.jobId ? cachedJobs.find(j => j.id === cand.jobId) : null;
+            const rawPasskey = String(data.passkey || '').trim() || (data.interviewerEmail ? generatePasskey() : '');
+            delete data.passkey;
+            if (data.interviewerEmail) {
+                data.interviewerEmail = String(data.interviewerEmail).trim().toLowerCase();
+            }
+            if (rawPasskey) {
+                data.passkeyHash = await sha256Hex(rawPasskey);
+            }
+            if (data.mode === 'Online - Video Call' && !data.meetingLink) {
+                btn.innerText = "Creating Room & Sending Invites...";
+                const created = await createDailyMeetingApi({
+                    interviewId: newRef.id,
+                    candidateName: cand?.name || 'Candidate',
+                    candidateEmail: cand?.email || '',
+                    jobTitle: job?.title || 'Open Position',
+                    round: data.round,
+                    dateTime: data.dateTime,
+                    mode: data.mode,
+                    interviewerName: data.interviewer,
+                    interviewerEmail: data.interviewerEmail || '',
+                    passkey: rawPasskey
+                });
+                data.meetingLink = created.meetingLink;
+                data.dailyRoomName = created.dailyRoomName;
+                data.feedbackToken = created.feedbackToken;
+            } else if (data.interviewerEmail && rawPasskey) {
+                sendInterviewInviteApi({
+                    interviewId: newRef.id,
+                    candidateName: cand?.name || 'Candidate',
+                    candidateEmail: cand?.email || '',
+                    jobTitle: job?.title || 'Open Position',
+                    round: data.round,
+                    dateTime: data.dateTime,
+                    mode: data.mode,
+                    meetingLink: data.meetingLink || '',
+                    interviewerName: data.interviewer,
+                    interviewerEmail: data.interviewerEmail,
+                    passkey: rawPasskey
+                }).catch((err) => console.warn('HOD invite email failed:', err));
+            }
+            data.feedbackSubmitted = false;
+            data.pendingFeedback = false;
             data.previousStage = currentStage;
             const payload = stampOwnedCreate({ ...data, assignedTo: assignees });
-            const ref = await addDoc(collection(db, "interviews"), payload);
-            await appendAuditEntry('interviews', ref.id, 'create', {});
-            showToast("Interview Scheduled!");
+            await setDoc(newRef, payload);
+            await appendAuditEntry('interviews', newRef.id, 'create', {});
+            showToast("Interview Scheduled & Invites Sent!");
         }
 
         // SYNC: Update candidate stage in database using centralized logic
@@ -4222,8 +4304,16 @@ window.editWaTemplate = (id) => {
     openModal('modal-wa-template');
 };
 
-window.updateCandidateStage = async (id, stage) => {
+window.updateCandidateStage = async (id, stage, options = {}) => {
     try {
+        if (!options.bypassFeedbackLock && ['Selected', 'Offer', 'Hired'].includes(stage)) {
+            const pending = hasPendingInterviewFeedback(id);
+            if (pending) {
+                showToast(`Blocked: Waiting for ${pending.interviewer || 'HOD/Manager'} to submit 1–10 scorecard.`, "error");
+                queueRender();
+                return;
+            }
+        }
         const poolStages = ['REJECTED', 'Rejected', 'Backed Out', 'Not Interested', 'Applied'];
         const updateData = {
             stage,
@@ -6516,37 +6606,35 @@ window.openProfileView = (subtitle, title, icon, candidateId) => {
 };
 
 // --- SHAREABLE PROFILE LINK ---
-function _shareHash(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-        const chr = str.charCodeAt(i);
-        hash = ((hash << 5) - hash) + chr;
-        hash |= 0;
-    }
-    return Math.abs(hash).toString(36);
-}
-
 window.generateShareLink = async (candidateId) => {
-    const secret = 'rshr2026';
-    const token = _shareHash(candidateId + ':' + secret);
-    // Resolve companyId from the candidate record or from the logged-in user's profile
-    const candidate = cachedCandidates.find(x => x.id === candidateId);
-    const companyId = normalizeClientId(candidate?.companyId || candidate?.clientId || getActiveCompanyId());
-    const shareUrl = companyId
-        ? `${window.location.origin}/${companyId}/share/index.html?id=${candidateId}&token=${token}`
-        : `${window.location.origin}/share/index.html?id=${candidateId}&token=${token}`;
     try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast('Profile link copied to clipboard!');
-    } catch (e) {
-        // Fallback for older browsers
-        const ta = document.createElement('textarea');
-        ta.value = shareUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('Profile link copied to clipboard!');
+        const headers = await getAuthedHeaders();
+        const candidate = cachedCandidates.find(x => x.id === candidateId);
+        const companyId = normalizeClientId(candidate?.companyId || candidate?.clientId || getActiveCompanyId());
+        const res = await fetch('/api/share/create-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ candidateId, companyId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) throw new Error(data.error || 'Could not generate share token.');
+
+        const shareUrl = companyId
+            ? `${window.location.origin}/${companyId}/share/index.html?id=${candidateId}&token=${data.token}`
+            : `${window.location.origin}/share/index.html?id=${candidateId}&token=${data.token}`;
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+        } catch (e) {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+        }
+        showToast('Secure profile link copied to clipboard!');
+    } catch (err) {
+        showToast(err.message || 'Failed to generate share link', 'error');
     }
 };
 
@@ -8046,6 +8134,11 @@ window.setRating = (category, value) => {
 /* --- IMMERSIVE WORKSPACE HANDLERS (New) --- */
 
 window.openOfferModal = (id) => {
+    const pending = hasPendingInterviewFeedback(id);
+    if (pending) {
+        showToast(`Cannot create offer: Waiting for ${pending.interviewer || 'HOD/Manager'} to submit 1–10 scorecard.`, "error");
+        return;
+    }
     const cand = cachedCandidates.find(c => c.id === id);
     if (!cand) return;
     document.getElementById('offer-candidate-id').value = id;
@@ -8916,5 +9009,338 @@ window.populateCandidateMastersData = function () {
         deptSelect.innerHTML = options;
     }
 };
+
+// --- HOD / MANAGER PANEL & EMBEDDED DAILY.CO + MANDATORY 1-10 FEEDBACK ---
+
+let activeDailyFrame = null;
+let activeEmbeddedInterviewId = null;
+
+async function sha256Hex(value = '') {
+    const data = new TextEncoder().encode(String(value).trim());
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function generatePasskey(length = 6) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const arr = new Uint8Array(length);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, (v) => chars[v % chars.length]).join('');
+}
+
+function hasPendingInterviewFeedback(candidateId) {
+    if (!candidateId) return null;
+    return cachedInterviews.find((i) =>
+        i.candidateId === candidateId &&
+        i.feedbackSubmitted === false &&
+        ['Scheduled', 'In Progress'].includes(i.status || 'Scheduled')
+    ) || null;
+}
+
+async function getAuthedHeaders() {
+    const token = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+    return {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+}
+
+async function createDailyMeetingApi(payload) {
+    const headers = await getAuthedHeaders();
+    const res = await fetch('/api/interviews/create-meeting', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...payload, companyId: getActiveCompanyId(), origin: window.location.origin })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to create Daily.co meeting.');
+    return data;
+}
+
+async function sendInterviewInviteApi(payload) {
+    const headers = await getAuthedHeaders();
+    const res = await fetch('/api/interviews/send-invite', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...payload, companyId: getActiveCompanyId(), origin: window.location.origin })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to send interview email invite.');
+    return data;
+}
+
+function populatePanelSelect() {
+    const sel = document.getElementById('interview-panel-select');
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">-- Select HOD / Manager (Optional) --</option>' +
+        cachedInterviewers.map((m) =>
+            `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.roleTitle || 'HOD')} • ${escapeHtml(m.department || 'General')})</option>`
+        ).join('');
+    if (current) sel.value = current;
+}
+
+function renderInterviewerDirectory() {
+    const list = document.getElementById('interviewers-directory-list');
+    if (!list) return;
+    if (!cachedInterviewers.length) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">No HODs or Managers added yet. Add one above to automate interview invites.</div>`;
+        return;
+    }
+    list.innerHTML = cachedInterviewers.map((m) => `
+        <div class="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <div>
+                <div class="font-bold text-sm text-slate-800 dark:text-white">${escapeHtml(m.name)} <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold ml-1">${escapeHtml(m.roleTitle || 'HOD')}</span></div>
+                <div class="text-xs text-slate-500">${escapeHtml(m.email)} • ${escapeHtml(m.department || 'General')}</div>
+            </div>
+            <button type="button" onclick="deleteInterviewerMember('${m.id}')" class="w-8 h-8 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all" title="Remove">
+                <i class="fas fa-trash-alt text-xs"></i>
+            </button>
+        </div>
+    `).join('');
+}
+
+window.openInterviewerDirectoryModal = () => {
+    renderInterviewerDirectory();
+    openModal('modal-interviewers');
+};
+
+window.handlePanelMemberSelect = (memberId) => {
+    const member = cachedInterviewers.find((m) => m.id === memberId);
+    if (!member) return;
+    const nameEl = document.getElementById('interview-interviewer');
+    const emailEl = document.getElementById('interview-interviewer-email');
+    if (nameEl) nameEl.value = member.name || '';
+    if (emailEl) emailEl.value = member.email || '';
+};
+
+window.deleteInterviewerMember = async (id) => {
+    if (!confirm('Remove this HOD / Manager from the interview panel?')) return;
+    await deleteDoc(doc(db, 'interviewers', id));
+    showToast('Panel member removed.');
+};
+
+const panelForm = document.getElementById('form-interviewer-member');
+if (panelForm) {
+    panelForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(panelForm);
+        const payload = stampMasterCreate({
+            name: String(fd.get('name') || '').trim(),
+            email: String(fd.get('email') || '').trim(),
+            department: String(fd.get('department') || '').trim(),
+            roleTitle: String(fd.get('roleTitle') || 'HOD').trim()
+        });
+        await addDoc(collection(db, 'interviewers'), payload);
+        panelForm.reset();
+        showToast('HOD / Manager added to interview panel!');
+    });
+}
+
+window.resendHodInvite = async (interviewId) => {
+    const i = cachedInterviews.find((item) => item.id === interviewId);
+    if (!i) return;
+    const cand = cachedCandidates.find((c) => c.id === i.candidateId);
+    const job = cand?.jobId ? cachedJobs.find((j) => j.id === cand.jobId) : null;
+    try {
+        await sendInterviewInviteApi({
+            interviewId: i.id,
+            candidateName: cand?.name || 'Candidate',
+            candidateEmail: cand?.email || '',
+            jobTitle: job?.title || 'Open Position',
+            round: i.round,
+            dateTime: i.dateTime,
+            mode: i.mode,
+            meetingLink: i.meetingLink,
+            interviewerName: i.interviewer,
+            interviewerEmail: i.interviewerEmail,
+            feedbackToken: i.feedbackToken
+        });
+        showToast('Invite & HOD scorecard link resent!');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+};
+
+window.joinEmbeddedInterview = async (interviewId) => {
+    const i = cachedInterviews.find((item) => item.id === interviewId);
+    if (!i || !i.meetingLink) return;
+    if (!window.DailyIframe) {
+        showToast('Daily.co SDK not loaded. Opening link directly.', 'error');
+        window.open(i.meetingLink, '_blank');
+        return;
+    }
+
+    const cand = cachedCandidates.find((c) => c.id === i.candidateId);
+    const job = cand?.jobId ? cachedJobs.find((j) => j.id === cand.jobId) : null;
+    activeEmbeddedInterviewId = interviewId;
+
+    document.getElementById('embedded-meet-title').innerText = `${cand ? cand.name : 'Candidate'} — ${i.round || 'Interview'}`;
+    document.getElementById('embedded-meet-subtitle').innerText = `${job ? job.title : 'Open Position'} • Interviewer: ${i.interviewer || 'Panel'}`;
+
+    const resumeBtn = document.getElementById('embedded-meet-resume-btn');
+    if (cand?.resumeUrl) {
+        resumeBtn.classList.remove('hidden');
+        resumeBtn.onclick = () => previewResume(cand.resumeUrl);
+    } else {
+        resumeBtn.classList.add('hidden');
+    }
+
+    const modal = document.getElementById('modal-embedded-meeting');
+    modal.classList.remove('hidden');
+    const container = document.getElementById('daily-call-container');
+    container.innerHTML = '';
+
+    activeDailyFrame = window.DailyIframe.createFrame(container, {
+        showLeaveButton: true,
+        showFullscreenButton: true,
+        iframeStyle: { width: '100%', height: '100%', minHeight: '78vh', border: '0', borderRadius: '12px' }
+    });
+
+    activeDailyFrame.on('joined-meeting', async () => {
+        try {
+            await updateDoc(doc(db, 'interviews', interviewId), {
+                pendingFeedback: true,
+                feedbackLockedByUid: auth.currentUser?.uid || '',
+                status: 'In Progress',
+                updatedAt: serverTimestamp()
+            });
+        } catch (err) {
+            console.warn('Could not set pendingFeedback flag:', err);
+        }
+    });
+
+    activeDailyFrame.on('left-meeting', () => {
+        endEmbeddedInterviewAndScore();
+    });
+
+    await activeDailyFrame.join({
+        url: i.meetingLink,
+        userName: auth.currentUser?.displayName || auth.currentUser?.email || i.interviewer || 'HR / Interviewer'
+    });
+};
+
+window.endEmbeddedInterviewAndScore = () => {
+    const interviewId = activeEmbeddedInterviewId;
+    if (activeDailyFrame) {
+        try { activeDailyFrame.destroy(); } catch (_) {}
+        activeDailyFrame = null;
+    }
+    document.getElementById('modal-embedded-meeting').classList.add('hidden');
+    document.getElementById('daily-call-container').innerHTML = '';
+    if (interviewId) {
+        openMandatoryFeedbackModal(interviewId);
+    }
+};
+
+function updateMandatoryOverallPreview() {
+    const t = Math.min(10, Math.max(1, Number(document.getElementById('mandatory-score-tech')?.value || 1)));
+    const c = Math.min(10, Math.max(1, Number(document.getElementById('mandatory-score-comm')?.value || 1)));
+    const p = Math.min(10, Math.max(1, Number(document.getElementById('mandatory-score-prob')?.value || 1)));
+    const el = document.getElementById('mandatory-fb-overall');
+    if (el) el.innerText = `${Math.round(((t + c + p) / 30) * 100)}%`;
+}
+
+['mandatory-score-tech', 'mandatory-score-comm', 'mandatory-score-prob'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', updateMandatoryOverallPreview);
+});
+
+window.openMandatoryFeedbackModal = (interviewId) => {
+    const i = cachedInterviews.find((item) => item.id === interviewId);
+    if (!i || i.feedbackSubmitted) return;
+    const cand = cachedCandidates.find((c) => c.id === i.candidateId);
+    const job = cand?.jobId ? cachedJobs.find((j) => j.id === cand.jobId) : null;
+
+    document.getElementById('mandatory-fb-interview-id').value = interviewId;
+    document.getElementById('mandatory-fb-meta').innerText = `${cand ? cand.name : 'Candidate'} • ${job ? job.title : 'Open Position'} (${i.round || 'Interview'})`;
+    updateMandatoryOverallPreview();
+    document.getElementById('modal-interview-feedback').classList.remove('hidden');
+};
+
+function checkPendingMandatoryFeedback() {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    const locked = cachedInterviews.find((i) =>
+        i.pendingFeedback === true &&
+        i.feedbackLockedByUid === uid &&
+        i.feedbackSubmitted !== true
+    );
+    if (locked && document.getElementById('modal-embedded-meeting')?.classList.contains('hidden')) {
+        openMandatoryFeedbackModal(locked.id);
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    const fbModal = document.getElementById('modal-interview-feedback');
+    if (e.key === 'Escape' && fbModal && !fbModal.classList.contains('hidden')) {
+        e.preventDefault();
+        e.stopPropagation();
+        showToast('Please submit the 1–10 scorecard before closing.', 'error');
+    }
+}, true);
+
+window.addEventListener('beforeunload', (e) => {
+    const fbModal = document.getElementById('modal-interview-feedback');
+    if (fbModal && !fbModal.classList.contains('hidden')) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+const mandatoryFbForm = document.getElementById('form-interview-feedback');
+if (mandatoryFbForm) {
+    mandatoryFbForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = mandatoryFbForm.querySelector('button[type="submit"]');
+        const orig = btn.innerText;
+        btn.innerText = 'Submitting Scorecard...';
+        btn.disabled = true;
+
+        try {
+            const fd = new FormData(mandatoryFbForm);
+            const interviewId = String(fd.get('interviewId'));
+            const decision = String(fd.get('decision'));
+            const headers = await getAuthedHeaders();
+
+            const res = await fetch('/api/interviews/submit-feedback', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    interviewId,
+                    technical: Number(fd.get('technical')),
+                    communication: Number(fd.get('communication')),
+                    problemSolving: Number(fd.get('problemSolving')),
+                    decision,
+                    notes: String(fd.get('notes') || '').trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Failed to submit feedback.');
+
+            const interview = cachedInterviews.find((item) => item.id === interviewId);
+            if (interview?.candidateId) {
+                if (decision === 'Selected - Move to Next Round') {
+                    await updateCandidateStage(interview.candidateId, 'Interview', { bypassFeedbackLock: true });
+                    await scheduleNextInterviewRound(interview.candidateId, interview.round);
+                } else if (decision === 'Selected - Final / Offer') {
+                    await updateCandidateStage(interview.candidateId, 'Selected', { bypassFeedbackLock: true });
+                } else if (decision === 'Rejected' || decision === 'No Show') {
+                    await updateCandidateStage(interview.candidateId, 'Rejected', { bypassFeedbackLock: true });
+                }
+            }
+
+            document.getElementById('modal-interview-feedback').classList.add('hidden');
+            mandatoryFbForm.reset();
+            activeEmbeddedInterviewId = null;
+            showToast(`Scorecard submitted (${data.feedback?.overallScore ?? ''}%).`);
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.innerText = orig;
+            btn.disabled = false;
+        }
+    });
+}
+
 
 

@@ -13,6 +13,14 @@
       "destination": "/share/index.html"
     },
     {
+      "source": "/meet.html",
+      "destination": "/meet.html"
+    },
+    {
+      "source": "/meet",
+      "destination": "/meet.html"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
     },

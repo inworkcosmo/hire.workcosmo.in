@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const admin = require('firebase-admin');
 
 // Initialize Firebase Admin (Ensure serviceAccount is in env)
@@ -9,6 +10,35 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+
+function safeEqual(a = '', b = '') {
+  const bufA = Buffer.from(String(a), 'utf8');
+  const bufB = Buffer.from(String(b), 'utf8');
+  if (!bufA.length || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function authorizeProvision(req) {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const decoded = await admin.auth().verifyIdToken(authHeader.slice(7));
+    const adminSnap = await db.collection('platformAdmins').doc(decoded.uid).get();
+    if (adminSnap.exists && adminSnap.data().status === 'active' && adminSnap.data().role === 'owner') {
+      return true;
+    }
+  }
+
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, subscriptionId } = req.body || {};
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (secret && razorpay_payment_id && razorpay_signature) {
+    const payload = razorpay_order_id
+      ? `${razorpay_order_id}|${razorpay_payment_id}`
+      : `${razorpay_payment_id}|${subscriptionId}`;
+    const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+    if (safeEqual(expected, razorpay_signature)) return true;
+  }
+  return false;
+}
 
 function slugify(text) {
     return text.toString().toLowerCase().trim()
@@ -42,6 +72,11 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const authorized = await authorizeProvision(req).catch(() => false);
+  if (!authorized) {
+    return res.status(401).json({ error: 'Unauthorized provisioning request.' });
+  }
+
   const { subscriptionId, name, email, company, mobile, planId, planName } = req.body;
 
   if (!subscriptionId || !email || !company) {
@@ -50,11 +85,12 @@ module.exports = async (req, res) => {
 
   try {
     const companySlug = slugify(company) || `workspace-${Date.now()}`;
-    const tempPassword = "WorkCosmo@2026!";
+    const tempPassword = crypto.randomBytes(12).toString('base64url');
     const plan = resolvePlan(planId);
 
     // 1. Create Firebase Auth User
     let uid;
+    let isExistingAuthUser = false;
     try {
       const userRecord = await admin.auth().createUser({
         email: email,
@@ -66,6 +102,7 @@ module.exports = async (req, res) => {
       if (error.code === 'auth/email-already-exists') {
         const existingUser = await admin.auth().getUserByEmail(email);
         uid = existingUser.uid;
+        isExistingAuthUser = true;
       } else {
         throw error;
       }
@@ -92,19 +129,22 @@ module.exports = async (req, res) => {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    // 3. Create Admin User Profile inside /users collection
+    // 3. Create Admin User Profile inside /users collection (do not hijack existing users)
     const userRef = db.collection('users').doc(uid);
-    await userRef.set({
-      id: uid,
-      companyId: companySlug,
-      email: email,
-      name: name,
-      role: 'owner',
-      status: 'active',
-      inviteStatus: 'accepted',
-      credentialsProvidedBy: 'platform_admin',
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    const existingProfile = isExistingAuthUser ? await userRef.get() : null;
+    if (!existingProfile || !existingProfile.exists) {
+      await userRef.set({
+        id: uid,
+        companyId: companySlug,
+        email: email,
+        name: name,
+        role: 'owner',
+        status: 'active',
+        inviteStatus: 'accepted',
+        credentialsProvidedBy: 'platform_admin',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
 
     // 4. Update Subscription
     await db.collection('subscriptions').doc(subscriptionId).set({

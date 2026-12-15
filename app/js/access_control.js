@@ -12,8 +12,6 @@ import { isModuleEnabled } from "../../shared/js/module_registry.js";
 
 export const FEATURES = {
     recruitModule: "recruitModule",
-    coreModule: "coreModule",
-    performModule: "performModule",
     careerPortal: "careerPortal",
     shareProfile: "shareProfile",
     qrBridgeLogin: "qrBridgeLogin",
@@ -63,9 +61,7 @@ const RESERVED_HOSTS = new Set([
     "app",
     "candidate",
     "careers",
-    "core",
     "hire",
-    "perform",
     "share",
     "space",
     "workcosmo",
@@ -86,16 +82,12 @@ const APEX_HOSTS = new Set([
     "www.space.workcosmo.in",
     "hire.workcosmo.in",
     "www.hire.workcosmo.in",
-    "core.workcosmo.in",
-    "www.core.workcosmo.in",
-    "perform.workcosmo.in",
-    "www.perform.workcosmo.in",
     "ai.workcosmo.in",
     "www.ai.workcosmo.in"
 ]);
 
 const TENANT_QUERY_KEYS = ["companyId", "company", "cid", "clientId", "subdomain"];
-const PRODUCT_HOSTS = new Set(["hire", "core", "perform", "ai"]);
+const PRODUCT_HOSTS = new Set(["hire", "ai"]);
 const PATH_RESERVED_SEGMENTS = new Set([
     "",
     "app",
@@ -204,40 +196,21 @@ export function resolvePlanLimits(subscription, company) {
     subscription = subscription || {};
     company = company || {};
 
-    const plan = PLAN_CATALOG[subscription.plan || company.plan] || PLAN_CATALOG.starter;
-    const customLimits = subscription.customLimits || company.customLimits || {};
-    const customFeatures = subscription.customFeatures || company.features;
-
     return {
-        plan: plan.id,
-        maxUsers: Number(customLimits.maxUsers || subscription.maxUsers || company.maxUsers || plan.maxUsers || 1),
-        features: Array.isArray(customFeatures) && customFeatures.length ? customFeatures : plan.features,
-        priceMonthly: customLimits.priceMonthly ?? subscription.priceMonthly ?? plan.priceMonthly
+        plan: "full_suite",
+        maxUsers: Number(company.userLimit || company.maxUsers || 9999),
+        features: Object.values(FEATURES),
+        priceMonthly: company.baseCharge ?? 30000
     };
 }
 
 export function isSubscriptionUsable(subscription, company = null) {
-    if (!subscription) {
-        return company?.status === "active";
-    }
-    if (!ACTIVE_STATUSES.has(subscription.status)) return false;
-
-    const expiry = subscription.currentPeriodEnd || subscription.trialEndsAt || subscription.expiresAt;
-    if (!expiry) return true;
-
-    const expiryDate = expiry.seconds ? new Date(expiry.seconds * 1000) : new Date(expiry);
-    if (Number.isNaN(expiryDate.getTime())) return true;
-
-    const graceDays = Number(subscription.gracePeriodDays || 0);
-    const accessUntil = new Date(expiryDate);
-    accessUntil.setDate(accessUntil.getDate() + graceDays);
-    return accessUntil >= new Date();
+    if (company) return company.status === "active";
+    return true;
 }
 
-export function blockedReason(subscription) {
-    if (!subscription) return "No active subscription is linked to this workspace.";
-    if (!ACTIVE_STATUSES.has(subscription.status)) return `Subscription status is ${subscription.status}.`;
-    if (!isSubscriptionUsable(subscription)) return "Subscription period has expired.";
+export function blockedReason(subscription, company = null) {
+    if (company && company.status !== "active") return "Workspace is inactive.";
     return "This module is not enabled for this workspace.";
 }
 
@@ -262,38 +235,17 @@ export async function loadTenantAccess(db, clientId) {
         return { allowed: false, company: null, subscription: null, reason: "Workspace not found." };
     }
 
-    const subscriptionId = company.subscriptionId;
-    let subscription = null;
-    if (subscriptionId) {
-        try {
-            const subscriptionSnap = await getDoc(doc(db, "subscriptions", subscriptionId));
-            if (subscriptionSnap?.exists()) {
-                subscription = { id: subscriptionSnap.id, ...subscriptionSnap.data() };
-            }
-        } catch (err) {
-            if (err.code === "permission-denied" || err.message?.includes("permission-denied")) {
-                console.warn("Public portal cannot read subscription document; falling back to company metadata.", err.message || err);
-                subscription = null;
-            } else {
-                throw err;
-            }
-        }
-    }
-
     if (company.status !== "active") {
-        return { allowed: false, company, subscription, reason: "Workspace is inactive." };
-    }
-    if (!isSubscriptionUsable(subscription, company)) {
-        return { allowed: false, company, subscription, reason: blockedReason(subscription) };
+        return { allowed: false, company, subscription: null, reason: "Workspace is inactive." };
     }
 
-    return { allowed: true, company, subscription, reason: "" };
+    return { allowed: true, company, subscription: null, reason: "" };
 }
 
 export function tenantHasFeature(company, subscription, featureKey) {
-    if (!company || company.status !== "active" || !isSubscriptionUsable(subscription, company)) return false;
+    if (!company || company.status !== "active") return false;
     if (featureKey === FEATURES.recruitModule && !isModuleEnabled(company, "hire")) return false;
-    return resolvePlanLimits(subscription, company).features.includes(featureKey);
+    return true;
 }
 
 export async function verifyTenantModule(db, clientId, featureKey) {

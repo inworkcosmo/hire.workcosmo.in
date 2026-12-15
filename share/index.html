@@ -428,8 +428,8 @@
         function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
 
         // --- TENANT RESOLUTION (mirrors app/js/access_control.js) ---
-        const RESERVED_HOSTS = new Set(['anchan31', 'access', 'app', 'candidate', 'careers', 'core', 'hire', 'perform', 'share', 'space', 'workcosmo', 'www', 'localhost', '127']);
-        const PRODUCT_HOSTS = new Set(['hire', 'core', 'perform', 'ai']);
+        const RESERVED_HOSTS = new Set(['anchan31', 'access', 'app', 'candidate', 'careers', 'hire', 'share', 'space', 'workcosmo', 'www', 'localhost', '127']);
+        const PRODUCT_HOSTS = new Set(['hire', 'ai']);
         const PATH_RESERVED_SEGMENTS = new Set(['', 'app', 'api', 'assets', 'careers', 'css', 'index.html', 'js', 'share', 'space', 'src', 'shared']);
 
         function normalizeClientId(value = '') {
@@ -518,38 +518,25 @@
             const id = params.get('id');
             const token = params.get('token');
 
-            if (!id || !token || token !== _shareHash(id + ':rshr2026')) {
+            if (!id || !token) {
                 document.getElementById('state-loading').style.display = 'none';
                 document.getElementById('state-error').style.display = '';
                 return;
             }
 
             try {
-                const snap = await db.collection('candidates').doc(id).get();
-                if (!snap.exists) throw new Error('Not found');
-                const c = snap.data();
-                await requireShareAccess(c);
+                const res = await fetch(`/api/share/candidate?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`);
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.candidate) throw new Error(data.error || 'Not found');
 
-                // Fetch portal settings dynamically based on candidate's companyId
-                await fetchPortalSettings(c.companyId);
-
-                let jobTitle = c.jobTitle || c.appliedFor || '';
-                const looksLikeDocId = (id) => /^[A-Za-z0-9]{15,25}$/.test(id || '');
-
-                if (!jobTitle && c.jobId) {
-                    try {
-                        const jSnap = await db.collection('jobs').doc(c.jobId).get();
-                        if (jSnap.exists && jSnap.data().title) {
-                            jobTitle = jSnap.data().title;
-                        } else if (!looksLikeDocId(c.jobId)) {
-                            jobTitle = c.jobId;
-                        } else {
-                            const qSnap = await db.collection('jobs').where('title', '==', c.jobId).limit(1).get();
-                            if (!qSnap.empty) jobTitle = qSnap.docs[0].data().title || '';
-                        }
-                    } catch (_) { }
+                const c = data.candidate;
+                if (data.portalSettings) {
+                    const s = data.portalSettings;
+                    const brandName = s.companyName || s.portalTitle || 'Work Cosmo Suite';
+                    document.querySelectorAll('#footer-brand-name').forEach(el => el.innerText = brandName);
                 }
-                if (!jobTitle) jobTitle = 'Position not specified';
+
+                let jobTitle = c.jobTitle || 'Position not specified';
 
                 // Header
                 document.getElementById('hdr-initial').innerText = (c.name || '?')[0].toUpperCase();

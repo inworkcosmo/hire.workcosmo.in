@@ -9,28 +9,6 @@ export const WORKCOSMO_MODULES = Object.freeze([
         subdomain: "hire",
         featureKey: "recruitModule",
         status: "live"
-    },
-    {
-        key: "core",
-        productName: "Workcosmo Core",
-        shortName: "CosmoCore",
-        label: "Core",
-        description: "Employee records, HR operations, documents, and company lifecycle data.",
-        icon: "fa-id-card-clip",
-        subdomain: "core",
-        featureKey: "coreModule",
-        status: "planned"
-    },
-    {
-        key: "perform",
-        productName: "Workcosmo Perform",
-        shortName: "CosmoPerform",
-        label: "Perform",
-        description: "Goals, performance cycles, reviews, and manager feedback workflows.",
-        icon: "fa-chart-line",
-        subdomain: "perform",
-        featureKey: "performModule",
-        status: "planned"
     }
 ]);
 

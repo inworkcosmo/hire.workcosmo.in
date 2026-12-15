@@ -21,6 +21,14 @@
       "destination": "/meet.html"
     },
     {
+      "source": "/api/interviews/:action",
+      "destination": "/api/interviews?action=:action"
+    },
+    {
+      "source": "/api/share/:action",
+      "destination": "/api/share?action=:action"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/:path*"
     },

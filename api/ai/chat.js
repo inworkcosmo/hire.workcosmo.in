@@ -2,7 +2,7 @@ const {
   admin,
   db,
   getAuthedContext,
-  callHuggingFaceJson,
+  callOpenRouterJson,
   sendError
 } = require('../../lib/aiAuth');
 
@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
       }
     }
 
-    const model = process.env.HF_CHAT_MODEL || 'meta-llama/Llama-3.1-8B-Instruct';
+    const model = process.env.OPENROUTER_CHAT_MODEL || 'openrouter/free';
     
     // Format messages for the API
     const messages = [
@@ -59,7 +59,7 @@ You must reply in strict JSON format with exactly two keys: "message" (string) a
       { role: 'user', content: message }
     ];
 
-    const parsed = await callHuggingFaceJson({
+    const parsed = await callOpenRouterJson({
       model,
       messages,
       temperature: 0.6

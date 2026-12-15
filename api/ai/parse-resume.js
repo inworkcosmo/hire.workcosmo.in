@@ -4,7 +4,7 @@ if (typeof global.DOMMatrix === 'undefined') {
 
 const {
   admin,
-  callHuggingFaceJson,
+  callOpenRouterJson,
   sendError
 } = require('../../lib/aiAuth');
 
@@ -66,8 +66,8 @@ module.exports = async (req, res) => {
     await admin.auth().verifyIdToken(token);
 
     const resumeText = await extractTextFromResume(req.body || {});
-    const model = process.env.HF_RESUME_MODEL || process.env.HF_CHAT_MODEL || 'meta-llama/Llama-3.1-8B-Instruct';
-    const parsed = await callHuggingFaceJson({
+    const model = process.env.OPENROUTER_RESUME_MODEL || process.env.OPENROUTER_CHAT_MODEL || 'openrouter/free';
+    const parsed = await callOpenRouterJson({
       model,
       messages: [
         {

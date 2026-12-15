@@ -4,7 +4,7 @@ const {
   reserveAiCredit,
   completeAiCredit,
   refundAiCredit,
-  callHuggingFaceJson,
+  callOpenRouterJson,
   sendError,
   admin
 } = require('../../lib/aiAuth');
@@ -28,8 +28,8 @@ module.exports = async (req, res) => {
       save = false
     } = req.body || {};
 
-    const model = process.env.HF_QUESTION_MODEL || process.env.HF_CHAT_MODEL || 'meta-llama/Llama-3.1-8B-Instruct';
-    const generated = await callHuggingFaceJson({
+    const model = process.env.OPENROUTER_QUESTION_MODEL || process.env.OPENROUTER_CHAT_MODEL || 'openrouter/free';
+    const generated = await callOpenRouterJson({
       model,
       messages: [
         {

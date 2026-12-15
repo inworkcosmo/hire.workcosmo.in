@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,19 +11,27 @@
   <script crossorigin src="https://unpkg.com/@daily-co/daily-js"></script>
   <style>
     @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
-    body { font-family: "Plus Jakarta Sans", sans-serif; }
+
+    body {
+      font-family: "Plus Jakarta Sans", sans-serif;
+    }
   </style>
+
 </head>
+
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-6 py-4 flex items-center justify-between gap-4">
+  <header
+    class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-6 py-4 flex items-center justify-between gap-4">
     <div class="flex items-center gap-3">
-      <img src="https://workcosmo.in/src/images/wc_logo.png" alt="Workcosmo" class="w-8 h-8 rounded-lg object-contain" />
+      <img src="https://workcosmo.in/src/images/wc_logo.png" alt="Workcosmo"
+        class="w-8 h-8 rounded-lg object-contain" />
       <div>
         <h1 class="text-sm font-extrabold tracking-tight text-white" id="hdr-title">Workcosmo Hire Interview Room</h1>
         <p class="text-xs text-slate-400" id="hdr-subtitle">Loading interview session...</p>
       </div>
     </div>
-    <button id="btn-end-and-score" type="button" class="hidden px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95">
+    <button id="btn-end-and-score" type="button"
+      class="hidden px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95">
       <i class="fas fa-clipboard-check mr-2"></i>End Call &amp; Score Candidate
     </button>
   </header>
@@ -46,7 +55,8 @@
 
     <!-- Embedded Daily.co Call -->
     <div id="state-call" class="hidden flex-1 flex flex-col">
-      <div id="daily-container" class="flex-1 min-h-[75vh] w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-900"></div>
+      <div id="daily-container"
+        class="flex-1 min-h-[75vh] w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-900"></div>
     </div>
 
     <!-- Mandatory Non-Bypassable 1-10 Feedback Pane -->
@@ -54,7 +64,8 @@
       <div class="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6">
         <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-2">
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-2">
               <i class="fas fa-lock"></i> Mandatory Evaluation
             </span>
             <h2 class="text-2xl font-extrabold text-white">Candidate Suitability Scorecard</h2>
@@ -79,14 +90,16 @@
                 class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-lg font-bold text-white outline-none focus:border-blue-500" />
             </label>
             <label class="block bg-slate-800/50 border border-slate-800 rounded-2xl p-4">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Problem Solving / Fit (1–10)</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Problem Solving / Fit
+                (1–10)</span>
               <input type="number" name="problemSolving" id="score-prob" min="1" max="10" value="7" required
                 class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-lg font-bold text-white outline-none focus:border-blue-500" />
             </label>
           </div>
 
           <label class="block">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Suitability &amp; Next Process Decision</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Suitability &amp; Next Process
+              Decision</span>
             <select name="decision" required
               class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none focus:border-blue-500">
               <option value="">Select recommendation...</option>
@@ -99,8 +112,10 @@
           </label>
 
           <label class="block">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Detailed Feedback &amp; Remarks</span>
-            <textarea name="notes" rows="4" required placeholder="Share strengths, concerns, and hiring recommendation..."
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Detailed Feedback &amp;
+              Remarks</span>
+            <textarea name="notes" rows="4" required
+              placeholder="Share strengths, concerns, and hiring recommendation..."
               class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500 resize-none"></textarea>
           </label>
 
@@ -117,11 +132,13 @@
     <!-- Submitted Confirmation -->
     <div id="state-done" class="hidden flex-1 flex items-center justify-center">
       <div class="max-w-md w-full bg-slate-900 border border-emerald-500/30 rounded-3xl p-8 text-center space-y-4">
-        <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-2xl mx-auto">
+        <div
+          class="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-2xl mx-auto">
           <i class="fas fa-check-circle"></i>
         </div>
         <h2 class="text-xl font-extrabold text-white">Evaluation Submitted</h2>
-        <p class="text-sm text-slate-400" id="done-summary">Your 1–10 scorecard has been recorded and HR can now proceed.</p>
+        <p class="text-sm text-slate-400" id="done-summary">Your 1–10 scorecard has been recorded and HR can now
+          proceed.</p>
       </div>
     </div>
   </main>
@@ -177,7 +194,7 @@
 
       function openMandatoryFeedback() {
         if (dailyFrame) {
-          try { dailyFrame.destroy(); } catch (_) {}
+          try { dailyFrame.destroy(); } catch (_) { }
           dailyFrame = null;
         }
         els.endBtn.classList.add('hidden');
@@ -279,4 +296,5 @@
     })();
   </script>
 </body>
+
 </html>

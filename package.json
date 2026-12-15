@@ -2,7 +2,7 @@
   "name": "workcosmo-hire",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "dev": "npx -y live-server . --port=8091",
     "build": "postcss app/css/tailwind.input.css -o app/css/tailwind.css",

@@ -935,8 +935,10 @@ async function checkAndHandleSSO() {
 
             // Clear ssoToken from URL to keep it clean
             params.delete("ssoToken");
+            hashParams.delete("ssoToken");
             const newSearch = params.toString();
-            const cleanUrl = window.location.pathname + (newSearch ? "?" + newSearch : "");
+            const newHash = hashParams.toString();
+            const cleanUrl = window.location.pathname + (newSearch ? "?" + newSearch : "") + (newHash ? "#" + newHash : "");
             window.history.replaceState({}, document.title, cleanUrl);
         } catch (err) {
             console.error("SSO authentication failed:", err);
@@ -1179,7 +1181,8 @@ onAuthStateChanged(auth, async (user) => {
         stopIdleTimer();
 
         const params = new URLSearchParams(window.location.search);
-        const hasSsoToken = params.has("ssoToken");
+        const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+        const hasSsoToken = hashParams.has("ssoToken") || params.has("ssoToken");
 
         if (!hasSsoToken) {
             const host = window.location.hostname.toLowerCase();
